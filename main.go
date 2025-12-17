@@ -134,7 +134,7 @@ func getBusArrival(service Service) (Service, error) {
 
 func getDatamallBusArrival(busStopCode, serviceNo string) (*DatamallResponse, error) {
   client := &http.Client{}
-  req, _ := http.NewRequest("GET", fmt.Sprintf("http://datamall2.mytransport.sg/ltaodataservice/BusArrivalv2?BusStopCode=%s&ServiceNo=%s", busStopCode, serviceNo), nil)
+  req, _ := http.NewRequest("GET", fmt.Sprintf("https://datamall2.mytransport.sg/ltaodataservice/v3/BusArrival?BusStopCode=%s&ServiceNo=%s", busStopCode, serviceNo), nil)
   req.Header.Add("AccountKey", DatamallAccountKey)
   req.Header.Add("Accept", "application/json")
   res, err := client.Do(req)

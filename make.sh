@@ -1,8 +1,15 @@
 #!/bin/sh
+set -e
+
+VERSION=$(jq --raw-output '.version' config.json)
+
+# Build Go binary for ARM
 GOOS=linux GOARCH=arm GOARM=7 go build -o inkplate6-sg-next-bus
 
-docker run --rm -ti --name hassio-builder --privileged \
-  -v `pwd`:/data \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  homeassistant/amd64-builder -t /data --all --test \
-  -i inkplate6-sg-next-bus-{arch} -d ruqqq
+# Build Docker image for armv7
+docker buildx build \
+  --platform linux/arm/v7 \
+  --build-arg BUILD_FROM=homeassistant/armv7-base:latest \
+  -t ruqqq/inkplate6-sg-next-bus-armv7:${VERSION} \
+  -t ruqqq/inkplate6-sg-next-bus-armv7:latest \
+  --load .
