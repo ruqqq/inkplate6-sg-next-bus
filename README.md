@@ -9,27 +9,16 @@ with the 64-bit OS) and `amd64`.
 
 ## Install
 
-Home Assistant compiles the add-on on your server, so the server needs internet
-access and the first install can take several minutes.
-
-1. Open the server's `/addons` folder with the Samba or SSH add-on. Samba shows
-   it as a share called `addons`.
-2. Copy these files into `/addons/inkplate6-sg-next-bus`: `config.json`,
-   `Dockerfile`, `.dockerignore`, `go.mod`, `go.sum`, `main.go`, `run.sh`,
-   `arial.ttf` and `README.md`.
-3. In Home Assistant, open the add-on store (called the app store in newer
-   versions) and choose **Check for updates** from the three-dot menu.
-4. Open **Inkplate 6 SG Next Bus** under the local add-ons and select **Install**.
-5. Set `datamall_account_key` to your
+1. In the Home Assistant add-on store (called the app store in newer versions),
+   add `https://github.com/ruqqq/homeassistant-repository` as a repository.
+2. Install **Inkplate 6 SG Next Bus**.
+3. Set `datamall_account_key` to your
    [LTA DataMall](https://datamall.lta.gov.sg/) account key and start the add-on.
-
-Adding this repository's URL to the store does not work, because it has no
-`repository.json`.
 
 ## Update
 
-Replace the files in the existing `/addons` folder, choose **Check for updates**,
-then select **Update** on the add-on. Your settings are kept.
+In the store, choose **Check for updates** from the three-dot menu, then select
+**Update** on the add-on. Your settings are kept.
 
 If Home Assistant shows a repair saying the add-on only supports architectures
 that are no longer supported, do not press **Submit** on it. That uninstalls the
@@ -52,3 +41,12 @@ To build the image on your computer:
 ```bash
 docker build -t inkplate6-sg-next-bus .
 ```
+
+### Release
+
+1. Bump `version` in `config.json` and push to `master`. GitHub Actions
+   publishes `ghcr.io/ruqqq/inkplate6-sg-next-bus`. A published version is never
+   overwritten.
+2. Once the workflow passes, copy `config.json` to `inkplate6-sg-next-bus/` in
+   [homeassistant-repository](https://github.com/ruqqq/homeassistant-repository)
+   and push.

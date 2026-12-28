@@ -4,6 +4,7 @@
   "slug": "inkplate6-sg-next-bus",
   "description": "Starts a server to serve png image of next bus timings for Inkplate 6",
   "arch": ["aarch64", "amd64"],
+  "image": "ghcr.io/ruqqq/inkplate6-sg-next-bus",
   "startup": "application",
   "init": false,
   "boot": "auto",

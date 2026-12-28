@@ -50,7 +50,6 @@ This is a Go HTTP server that generates PNG images showing Singapore bus arrival
 **Deployment:**
 - Packaged as Home Assistant add-on (see `config.json`)
 - Targets aarch64 and amd64, the only architectures Home Assistant supports
-- `config.json` has no `image` key, so Home Assistant builds the `Dockerfile` on the device; nothing is published to a registry
-- Installed as a local add-on from `/addons` (see `README.md`)
-- Bump `version` in `config.json` for every release, or Home Assistant won't offer the update
+- `.github/workflows/publish.yml` publishes `ghcr.io/ruqqq/inkplate6-sg-next-bus` for the `version` in `config.json` on every push to `master`; a published version is never overwritten, so every release needs a new `version`
+- Installed from the custom repository `ruqqq/homeassistant-repository`, which holds a copy of `config.json`; Home Assistant offers an update only once that copy is updated (see "Release" in `README.md`)
 - Runs on port 8090

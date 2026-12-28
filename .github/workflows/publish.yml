@@ -1,0 +1,109 @@
+name: Publish
+
+# Publishes ghcr.io/ruqqq/inkplate6-sg-next-bus for the version in config.json.
+# A version that is already published is never overwritten.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  init:
+    runs-on: ubuntu-24.04
+    outputs:
+      architectures: ${{ steps.config.outputs.architectures }}
+      version: ${{ steps.config.outputs.version }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: go test .
+      - id: config
+        run: |
+          echo "architectures=$(jq -c .arch config.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version config.json)" >> "$GITHUB_OUTPUT"
+      - id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          architectures: ${{ steps.config.outputs.architectures }}
+          image-name: inkplate6-sg-next-bus
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: init
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix: ${{ fromJSON(needs.init.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: home-assistant/builder/actions/build-image@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          image: ${{ matrix.image }}
+          image-tags: |
+            ${{ needs.init.outputs.version }}
+            latest
+          version: ${{ needs.init.outputs.version }}
+          labels: io.hass.type=app
+          push: "true"
+          skip-existing: ${{ needs.init.outputs.version }}
+          cosign: "false"
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+      # The key is a dummy, so the image shows dashes instead of times
+      - name: Check that the image starts and serves a PNG
+        env:
+          IMAGE: ${{ matrix.image }}:${{ needs.init.outputs.version }}
+        run: |
+          mkdir data
+          echo '{"datamall_account_key":"dummy"}' > data/options.json
+          docker run -d --name test -p 8090:8090 -e SUPERVISOR_TOKEN=dummy -e TZ=Asia/Singapore -v "$PWD/data:/data" "$IMAGE"
+          for _ in $(seq 30); do
+            if curl -fsS -m 60 -o out.png http://localhost:8090/; then
+              break
+            fi
+            sleep 1
+          done
+          docker logs test
+          file out.png | tee /dev/stderr | grep -q 'PNG image data, 600 x 800'
+
+  publish:
+    needs: [init, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Publish
+        id: publish
+        continue-on-error: true
+        uses: home-assistant/builder/actions/publish-multi-arch-manifest@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          architectures: ${{ needs.init.outputs.architectures }}
+          image-name: inkplate6-sg-next-bus
+          image-tags: |
+            ${{ needs.init.outputs.version }}
+            latest
+          skip-existing: ${{ needs.init.outputs.version }}
+          cosign: "false"
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+      # ghcr.io can reject the first push to a new package while it is being created
+      - name: Retry publish
+        if: steps.publish.outcome == 'failure'
+        uses: home-assistant/builder/actions/publish-multi-arch-manifest@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          architectures: ${{ needs.init.outputs.architectures }}
+          image-name: inkplate6-sg-next-bus
+          image-tags: |
+            ${{ needs.init.outputs.version }}
+            latest
+          skip-existing: ${{ needs.init.outputs.version }}
+          cosign: "false"
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}

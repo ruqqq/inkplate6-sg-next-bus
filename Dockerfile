@@ -1,4 +1,3 @@
-# Home Assistant builds this image on the device (config.json has no "image" key).
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine3.24 AS build
 
 ARG TARGETOS
