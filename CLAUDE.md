@@ -8,14 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Build for local development (macOS)
 go build -o inkplate6-sg-next-bus
 
-# Build for ARM (Raspberry Pi / Home Assistant)
-GOOS=linux GOARCH=arm GOARM=7 go build -o inkplate6-sg-next-bus
+# Build the add-on image for this machine
+docker build -t inkplate6-sg-next-bus .
 
-# Build Docker image for Home Assistant add-on
-./make.sh
-
-# Push Docker image to registry
-./push.sh
+# Cross-build the add-on image for a 64-bit Raspberry Pi
+docker buildx build --platform linux/arm64 -t inkplate6-sg-next-bus:arm64 --load .
 ```
 
 ## Running Locally
@@ -49,5 +46,8 @@ This is a Go HTTP server that generates PNG images showing Singapore bus arrival
 
 **Deployment:**
 - Packaged as Home Assistant add-on (see `config.json`)
-- Targets armv7 architecture (Raspberry Pi)
+- Targets aarch64 and amd64, the only architectures Home Assistant supports
+- `config.json` has no `image` key, so Home Assistant builds the `Dockerfile` on the device; nothing is published to a registry
+- Installed as a local add-on from `/addons` (see `README.md`)
+- Bump `version` in `config.json` for every release, or Home Assistant won't offer the update
 - Runs on port 8090
