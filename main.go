@@ -16,7 +16,8 @@ import (
 var DatamallAccountKey = os.Getenv("DATAMALL_ACCOUNT_KEY")
 
 type DatamallNextBus struct {
-  EstimatedArrival time.Time
+  // Empty when there are fewer than 3 upcoming buses
+  EstimatedArrival string
 }
 
 type DatamallService struct {
@@ -102,6 +103,7 @@ func updateBusArrivals(data *Data) {
   for i := 0; i < len(data.Services); i++ {
     updatedService, err := getBusArrival(data.Services[i])
     if err != nil {
+      log.Printf("Error: %s (%s): %v\n", data.Services[i].Label, data.Services[i].ServiceNo, err)
       data.Services[i].Timings = make([]time.Time, 0)
       continue
     }
@@ -119,14 +121,18 @@ func getBusArrival(service Service) (Service, error) {
   }
 
   service.Timings = make([]time.Time, 0)
-  if res.Services[0].NextBus != nil {
-    service.Timings = append(service.Timings, res.Services[0].NextBus.EstimatedArrival)
-  }
-  if res.Services[0].NextBus2 != nil {
-    service.Timings = append(service.Timings, res.Services[0].NextBus2.EstimatedArrival)
-  }
-  if res.Services[0].NextBus3 != nil {
-    service.Timings = append(service.Timings, res.Services[0].NextBus3.EstimatedArrival)
+  next := res.Services[0]
+  for _, bus := range []*DatamallNextBus{next.NextBus, next.NextBus2, next.NextBus3} {
+    if bus == nil || bus.EstimatedArrival == "" {
+      continue
+    }
+
+    arrival, err := time.Parse(time.RFC3339, bus.EstimatedArrival)
+    if err != nil {
+      log.Printf("Error: %s (%s): %v\n", service.Label, service.ServiceNo, err)
+      continue
+    }
+    service.Timings = append(service.Timings, arrival)
   }
 
   return service, nil

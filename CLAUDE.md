@@ -8,6 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Build for local development (macOS)
 go build -o inkplate6-sg-next-bus
 
+# Run the tests
+go test .
+
 # Build the add-on image for this machine
 docker build -t inkplate6-sg-next-bus .
 
